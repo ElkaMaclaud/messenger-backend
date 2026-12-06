@@ -88,6 +88,15 @@ export class ChatsService {
   }
 
   async getUserChats(userId: number): Promise<Chat[]> {
+    const latestMessage = this.messageRepository
+      .createQueryBuilder('latestMessage')
+      .select('latestMessage.id')
+      .where('latestMessage.chat = chat.id')
+      .orderBy('latestMessage.createdAt', 'DESC')
+      .addOrderBy('latestMessage.id', 'DESC')
+      .limit(1)
+      .getQuery();
+
     return this.chatRepository
       .createQueryBuilder('chat')
       .innerJoin('chat.participants', 'member', 'member.id = :userId', {
@@ -95,10 +104,23 @@ export class ChatsService {
       })
       .leftJoin('chat.participants', 'participants')
       .addSelect(publicUserFields('participants'))
-      .leftJoinAndSelect('chat.messages', 'messages')
+      .leftJoinAndSelect(
+        'chat.messages',
+        'messages',
+        `messages.id = (${latestMessage})`,
+      )
       .leftJoin('messages.author', 'author')
       .addSelect(publicUserFields('author'))
-      .orderBy('messages.createdAt', 'ASC')
+      .getMany();
+  }
+
+  async getUserChatIds(userId: number): Promise<Chat[]> {
+    return this.chatRepository
+      .createQueryBuilder('chat')
+      .select('chat.id')
+      .innerJoin('chat.participants', 'member', 'member.id = :userId', {
+        userId,
+      })
       .getMany();
   }
 

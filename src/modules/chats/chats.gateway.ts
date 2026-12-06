@@ -61,7 +61,7 @@ export class ChatsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.connectedUsers.set(userId, socket.id);
       socket.data.userId = userId;
 
-      const userChats = await this.chatsService.getUserChats(userId);
+      const userChats = await this.chatsService.getUserChatIds(userId);
       userChats.forEach((chat) => {
         socket.join(`chat_${chat.id}`);
       });

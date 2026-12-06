@@ -9,6 +9,7 @@ interface LoginResponse {
 
 interface ChatResponse {
   id: number;
+  messages: { content: string; author: { id: number; username: string } }[];
 }
 
 interface MessageResponse {
@@ -207,7 +208,23 @@ describe('Chats E2E Tests', () => {
         .expect(200);
 
       const chats = response.body as ChatResponse[];
-      expect(Array.isArray(chats)).toBe(true);
+      const privateChat = chats.find((chat) => chat.id === privateChatId);
+      const groupChat = chats.find((chat) => chat.id === groupChatId);
+      expect(privateChat?.messages).toHaveLength(1);
+      expect(privateChat?.messages[0].content).toBe('Привет от User2!');
+      expect(privateChat?.messages[0].author.id).toBe(user2Id);
+      expect(groupChat?.messages).toHaveLength(1);
+      expect(groupChat?.messages[0].content).toBe('Привет! Рад быть здесь!');
+
+      const outsiderResponse = await request(app.getHttpServer())
+        .get('/chats')
+        .set('Authorization', `Bearer ${user3Token}`)
+        .expect(200);
+      expect(
+        (outsiderResponse.body as ChatResponse[]).some(
+          (chat) => chat.id === privateChatId,
+        ),
+      ).toBe(false);
     });
   });
 
