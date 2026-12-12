@@ -12,5 +12,6 @@ import { AuthModule } from '../auth/auth.module';
   imports: [TypeOrmModule.forFeature([Chat, Message, User]), AuthModule],
   providers: [ChatsService, ChatsGateway],
   controllers: [ChatsController],
+  exports: [ChatsService],
 })
 export class ChatsModule {}
