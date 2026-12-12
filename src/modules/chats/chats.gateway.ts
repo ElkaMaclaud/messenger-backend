@@ -121,15 +121,33 @@ export class ChatsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @SubscribeMessage('typing_start')
-  handleTypingStart(socket: SocketWithUserData, chatId: number): void {
+  async handleTypingStart(
+    socket: SocketWithUserData,
+    chatId: number,
+  ): Promise<void> {
     const userId = socket.data.userId;
-    socket.to(`chat_${chatId}`).emit('user_typing', { userId, typing: true });
+    try {
+      await this.chatsService.assertParticipant(chatId, userId);
+      socket.to(`chat_${chatId}`).emit('user_typing', { userId, typing: true });
+    } catch {
+      return;
+    }
   }
 
   @SubscribeMessage('typing_stop')
-  handleTypingStop(socket: SocketWithUserData, chatId: number): void {
+  async handleTypingStop(
+    socket: SocketWithUserData,
+    chatId: number,
+  ): Promise<void> {
     const userId = socket.data.userId;
-    socket.to(`chat_${chatId}`).emit('user_typing', { userId, typing: false });
+    try {
+      await this.chatsService.assertParticipant(chatId, userId);
+      socket
+        .to(`chat_${chatId}`)
+        .emit('user_typing', { userId, typing: false });
+    } catch {
+      return;
+    }
   }
 
   notifyNewChat(chat: Chat): void {
