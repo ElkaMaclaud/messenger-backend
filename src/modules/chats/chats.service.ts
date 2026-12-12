@@ -124,6 +124,21 @@ export class ChatsService {
       .getMany();
   }
 
+  async assertParticipant(chatId: number, userId: number): Promise<void> {
+    const chat = await this.chatRepository
+      .createQueryBuilder('chat')
+      .select('chat.id')
+      .innerJoin('chat.participants', 'member', 'member.id = :userId', {
+        userId,
+      })
+      .where('chat.id = :chatId', { chatId })
+      .getOne();
+
+    if (!chat) {
+      throw new NotFoundException('Chat not found or access denied');
+    }
+  }
+
   async getChat(chatId: number, userId: number): Promise<Chat> {
     const chat = await this.chatRepository
       .createQueryBuilder('chat')

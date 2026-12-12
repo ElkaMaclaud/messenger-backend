@@ -229,6 +229,23 @@ describe('Chats E2E Tests', () => {
   });
 
   describe('Scenario 3: Security Checks', () => {
+    it('checks chat membership before listing files', async () => {
+      await request(app.getHttpServer())
+        .get(`/files/chat/${privateChatId}`)
+        .set('Authorization', `Bearer ${user1Token}`)
+        .expect(200);
+
+      await request(app.getHttpServer())
+        .get(`/files/chat/${privateChatId}`)
+        .set('Authorization', `Bearer ${user3Token}`)
+        .expect(404);
+
+      await request(app.getHttpServer())
+        .get('/files/chat/999999999')
+        .set('Authorization', `Bearer ${user1Token}`)
+        .expect(404);
+    });
+
     it('should not allow access to other user chat', async () => {
       await request(app.getHttpServer())
         .get(`/chats/${privateChatId}/messages`)

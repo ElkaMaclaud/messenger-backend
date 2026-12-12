@@ -74,7 +74,7 @@ export class FilesController {
     @Param('chatId', ParseIntPipe) chatId: number,
     @Request() req: AuthenticatedRequest,
   ) {
-    await this.chatsService.getChat(chatId, req.user.id); // проверяет членство, бросает 404/403 если нет
+    await this.chatsService.assertParticipant(chatId, req.user.id);
     return this.filesService.getChatFiles(chatId, req.user.id);
   }
 

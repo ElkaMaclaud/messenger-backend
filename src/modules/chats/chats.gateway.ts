@@ -85,8 +85,7 @@ export class ChatsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     chatId: number,
   ): Promise<void> {
     try {
-      // getChat бросает, если пользователь не участник чата
-      await this.chatsService.getChat(chatId, socket.data.userId);
+      await this.chatsService.assertParticipant(chatId, socket.data.userId);
       socket.join(`chat_${chatId}`);
     } catch {
       // доступ запрещён - молча игнорируем join
