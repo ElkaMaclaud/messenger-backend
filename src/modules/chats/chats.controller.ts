@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ChatsService } from './chats.service';
+import { ChatsGateway } from './chats.gateway';
 import {
   CreatePrivateChatDto,
   CreateGroupChatDto,
@@ -25,7 +26,10 @@ import type { AuthenticatedRequest } from '../auth/types/authenticated-request.t
 @Controller('chats')
 @UseGuards(JwtAuthGuard)
 export class ChatsController {
-  constructor(private chatsService: ChatsService) {}
+  constructor(
+    private chatsService: ChatsService,
+    private chatsGateway: ChatsGateway,
+  ) {}
 
   @Post('private')
   async createPrivateChat(
@@ -105,10 +109,12 @@ export class ChatsController {
     @Param('userId', ParseIntPipe) targetUserId: number,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.chatsService.removeParticipant(
+    const chat = await this.chatsService.removeParticipant(
       chatId,
       req.user.id,
       targetUserId,
     );
+    this.chatsGateway.removeParticipantFromRooms(chatId, targetUserId);
+    return chat;
   }
 }

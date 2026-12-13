@@ -60,6 +60,7 @@ export class ChatsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       this.connectedUsers.set(userId, socket.id);
       socket.data.userId = userId;
+      await socket.join(`user_${userId}`);
 
       const userChats = await this.chatsService.getUserChatIds(userId);
       userChats.forEach((chat) => {
@@ -77,6 +78,13 @@ export class ChatsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.connectedUsers.delete(socket.data.userId);
       this.logger.log(`User ${socket.data.userId} disconnected`);
     }
+  }
+
+  removeParticipantFromRooms(chatId: number, userId: number): void {
+    const userRoom = `user_${userId}`;
+    const chatRoom = `chat_${chatId}`;
+    this.server.in(userRoom).socketsLeave(chatRoom);
+    this.server.of('/calls').in(userRoom).socketsLeave(chatRoom);
   }
 
   @SubscribeMessage('join_chat')
