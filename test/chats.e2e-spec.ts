@@ -152,6 +152,35 @@ describe('Chats E2E Tests', () => {
       expect(messages).toHaveLength(2);
       expect(messages[0].content).toContain('Привет');
     });
+
+    it('validates pagination for chat messages', async () => {
+      for (const query of [
+        'page=0',
+        'page=-1',
+        'limit=0',
+        'limit=-1',
+        'limit=101',
+        'page=1.5',
+        'page=9007199254740992',
+        'page=9007199254740991&limit=100',
+      ]) {
+        await request(app.getHttpServer())
+          .get(`/chats/${privateChatId}/messages?${query}`)
+          .set('Authorization', `Bearer ${user1Token}`)
+          .expect(400);
+      }
+
+      const response = await request(app.getHttpServer())
+        .get(`/chats/${privateChatId}/messages?page=1&limit=1`)
+        .set('Authorization', `Bearer ${user1Token}`)
+        .expect(200);
+      expect(response.body).toHaveLength(1);
+
+      await request(app.getHttpServer())
+        .get(`/chats/${privateChatId}/messages?page=1&limit=100`)
+        .set('Authorization', `Bearer ${user1Token}`)
+        .expect(200);
+    });
   });
 
   describe('Scenario 2: Group Chat', () => {
