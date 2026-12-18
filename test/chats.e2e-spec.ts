@@ -1,7 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { FilesService } from '../src/modules/files/files.service';
 
 interface LoginResponse {
   access_token: string;
@@ -51,6 +52,13 @@ describe('Chats E2E Tests', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     await app.init();
   });
 
@@ -258,6 +266,55 @@ describe('Chats E2E Tests', () => {
   });
 
   describe('Scenario 3: Security Checks', () => {
+    it('validates chat and message access before saving an upload', async () => {
+      const privateMessages = await request(app.getHttpServer())
+        .get(`/chats/${privateChatId}/messages`)
+        .set('Authorization', `Bearer ${user1Token}`)
+        .expect(200);
+      const messageId = (privateMessages.body as MessageResponse[])[0].id;
+      const saveFile = jest
+        .spyOn(app.get(FilesService), 'saveFile')
+        .mockResolvedValue({} as Awaited<ReturnType<FilesService['saveFile']>>);
+      try {
+        const upload = (token: string) =>
+          request(app.getHttpServer())
+            .post('/files/upload')
+            .set('Authorization', `Bearer ${token}`)
+            .attach('file', Buffer.from('test'), {
+              filename: 'test.txt',
+              contentType: 'text/plain',
+            });
+
+        await upload(user3Token)
+          .field('chatId', String(privateChatId))
+          .expect(404);
+        await upload(user1Token)
+          .field('messageId', String(messageId))
+          .expect(400);
+        await upload(user1Token)
+          .field('chatId', String(groupChatId))
+          .field('messageId', String(messageId))
+          .expect(404);
+        await upload(user1Token).field('chatId', '0').expect(400);
+        await upload(user1Token).field('chatId', 'abc').expect(400);
+        expect(saveFile).not.toHaveBeenCalled();
+
+        await upload(user1Token)
+          .field('chatId', String(privateChatId))
+          .field('messageId', String(messageId))
+          .expect(201);
+        expect(saveFile).toHaveBeenCalledWith(
+          expect.anything(),
+          user1Id,
+          privateChatId,
+          messageId,
+        );
+        await upload(user1Token).expect(201);
+      } finally {
+        saveFile.mockRestore();
+      }
+    });
+
     it('checks chat membership before listing files', async () => {
       await request(app.getHttpServer())
         .get(`/files/chat/${privateChatId}`)

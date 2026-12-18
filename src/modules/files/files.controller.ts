@@ -56,6 +56,16 @@ export class FilesController {
     @Body() dto: UploadFileDto,
     @Request() req: AuthenticatedRequest,
   ) {
+    if (dto.messageId && !dto.chatId) {
+      throw new BadRequestException('chatId is required when messageId is set');
+    }
+    if (dto.chatId) {
+      await this.chatsService.assertParticipant(dto.chatId, req.user.id);
+      if (dto.messageId) {
+        await this.chatsService.assertMessageInChat(dto.messageId, dto.chatId);
+      }
+    }
+
     return this.filesService.saveFile(
       file,
       req.user.id,

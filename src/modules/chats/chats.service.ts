@@ -139,6 +139,17 @@ export class ChatsService {
     }
   }
 
+  async assertMessageInChat(messageId: number, chatId: number): Promise<void> {
+    const message = await this.messageRepository.findOne({
+      where: { id: messageId, chat: { id: chatId } },
+      select: { id: true },
+    });
+
+    if (!message) {
+      throw new NotFoundException('Message not found in this chat');
+    }
+  }
+
   async getChat(chatId: number, userId: number): Promise<Chat> {
     const chat = await this.chatRepository
       .createQueryBuilder('chat')
