@@ -40,8 +40,6 @@ export class ChatsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private chatsService: ChatsService,
   ) {}
 
-  private connectedUsers = new Map<number, string>();
-
   async handleConnection(socket: SocketWithUserData): Promise<void> {
     try {
       const auth = socket.handshake.auth as { token?: unknown };
@@ -58,7 +56,6 @@ export class ChatsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       const userId = payload.sub;
 
-      this.connectedUsers.set(userId, socket.id);
       socket.data.userId = userId;
       await socket.join(`user_${userId}`);
 
@@ -75,7 +72,6 @@ export class ChatsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   handleDisconnect(socket: SocketWithUserData): void {
     if (socket.data.userId) {
-      this.connectedUsers.delete(socket.data.userId);
       this.logger.log(`User ${socket.data.userId} disconnected`);
     }
   }
@@ -160,11 +156,9 @@ export class ChatsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   notifyNewChat(chat: Chat): void {
     chat.participants.forEach((participant) => {
-      const socketId = this.connectedUsers.get(participant.id);
-      if (socketId) {
-        this.server.to(socketId).emit('new_chat', chat);
-        this.server.to(socketId).socketsJoin(`chat_${chat.id}`);
-      }
+      const room = this.server.to(`user_${participant.id}`);
+      room.emit('new_chat', chat);
+      room.socketsJoin(`chat_${chat.id}`);
     });
   }
 }

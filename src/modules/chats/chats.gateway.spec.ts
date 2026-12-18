@@ -2,6 +2,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ChatsGateway } from './chats.gateway';
 import { ChatsService } from './chats.service';
 import { Server } from 'socket.io';
+import { Chat } from './entity/chats.entity';
 
 describe('ChatsGateway join_chat', () => {
   it('joins only when the user is a chat participant', async () => {
@@ -25,6 +26,25 @@ describe('ChatsGateway join_chat', () => {
     expect(assertParticipant).toHaveBeenNthCalledWith(2, 43, 7);
     expect(socket.join).toHaveBeenCalledTimes(1);
     expect(socket.join).toHaveBeenCalledWith('chat_42');
+  });
+});
+
+describe('ChatsGateway new chat notification', () => {
+  it('sends notifications and joins every connection in each participant room', () => {
+    const gateway = new ChatsGateway({} as JwtService, {} as ChatsService);
+    const emit = jest.fn();
+    const socketsJoin = jest.fn();
+    const to = jest.fn().mockReturnValue({ emit, socketsJoin });
+    gateway.server = { to } as unknown as Server;
+    const chat = { id: 42, participants: [{ id: 7 }, { id: 8 }] } as Chat;
+
+    gateway.notifyNewChat(chat);
+
+    expect(to.mock.calls).toEqual([['user_7'], ['user_8']]);
+    expect(emit).toHaveBeenCalledTimes(2);
+    expect(emit).toHaveBeenCalledWith('new_chat', chat);
+    expect(socketsJoin).toHaveBeenCalledTimes(2);
+    expect(socketsJoin).toHaveBeenCalledWith('chat_42');
   });
 });
 
